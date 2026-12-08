@@ -13,7 +13,8 @@ final class Board extends Model {
 
     protected $primaryKey = 'board_id';
 
-    public $timestamps = false;
+    public const CREATED_AT = 'created_datetime';
+    public const UPDATED_AT = 'updated_datetime';
 
     protected $fillable = ['title', 'owner_user_id', 'is_public'];
 

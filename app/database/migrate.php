@@ -9,23 +9,19 @@ use Illuminate\Database\Migrations\DatabaseMigrationRepository;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Filesystem\Filesystem;
 
-$capsule = Database::boot();
+$database = Database::connection();
+$database->transaction(static function () use ($database): void {
+    // Serialize schema changes and updates to migration history.
+    $database->selectOne('SELECT pg_advisory_xact_lock(?, ?)', [1414677842, 1]);
 
-$filesystem = new Filesystem();
+    $resolver = Database::boot()->getDatabaseManager();
+    $repository = new DatabaseMigrationRepository($resolver, 'migrations');
+    $migrator = new Migrator($repository, $resolver, new Filesystem());
+    if (!$repository->repositoryExists()) {
+        $repository->createRepository();
+    }
 
-$resolver = $capsule->getDatabaseManager();
-$repository = new DatabaseMigrationRepository($resolver, 'migrations');
-$migrator = new Migrator($repository, $resolver, $filesystem);
-
-if (!$repository->repositoryExists()) {
-    echo "Creating migrations table...\n";
-    $repository->createRepository();
-    echo "Migrations table created.\n";
-}
-
-$path = __DIR__ . '/../database/migrations';
-
-echo "Running migrations from $path...\n";
-$migrator->run($path);
+    $migrator->run(__DIR__ . '/migrations');
+});
 
 echo "Migrations completed.\n";

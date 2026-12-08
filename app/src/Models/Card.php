@@ -12,7 +12,8 @@ final class Card extends Model {
 
     protected $primaryKey = 'card_id';
 
-    public $timestamps = false;
+    public const CREATED_AT = 'created_datetime';
+    public const UPDATED_AT = 'updated_datetime';
 
     protected $fillable = ['board_id', 'column_id', 'sort_index', 'title', 'content', 'color', 'is_archived'];
 

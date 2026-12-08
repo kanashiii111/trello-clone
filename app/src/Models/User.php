@@ -12,7 +12,8 @@ final class User extends Model {
 
     protected $primaryKey = 'user_id';
 
-    public $timestamps = false;
+    public const CREATED_AT = 'created_datetime';
+    public const UPDATED_AT = 'updated_datetime';
 
     protected $fillable = ['email', 'password_hash', 'name'];
 
