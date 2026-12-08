@@ -8,6 +8,9 @@ require __DIR__ . '/../vendor/autoload.php';
 use App\Models\Note;
 use App\Metrics;
 use App\Log;
+use App\Session\Session;
+
+Session::start();
 
 $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $requestUri = $_SERVER['REQUEST_URI'] ?? '/';

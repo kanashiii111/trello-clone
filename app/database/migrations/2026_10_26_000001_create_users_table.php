@@ -9,7 +9,7 @@ final class CreateUsersTable extends Migration
     public function up(): void
     {
         $this->schema->create('users', function ($table) {
-            $table->integer('user_id', true)->primary();
+            $table->increments('user_id');
             $table->string('email', 255)->nullable(false)->unique();
             $table->string('password_hash', 255)->nullable(false);
             $table->string('name', 255)->nullable(false);

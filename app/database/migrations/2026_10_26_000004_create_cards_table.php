@@ -9,7 +9,7 @@ final class CreateCardsTable extends Migration
     public function up(): void
     {
         $this->schema->create('cards', function ($table) {
-            $table->integer('card_id', true)->primary();
+            $table->increments('card_id');
             $table->integer('board_id')->nullable(false);
             $table->integer('column_id')->nullable(false);
             $table->integer('sort_index')->nullable(false)->default(0);

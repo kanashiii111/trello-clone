@@ -9,7 +9,7 @@ final class CreateNotesTable extends Migration
     public function up(): void
     {
         $this->schema->create('notes', function ($table) {
-            $table->integer('id', true)->primary();
+            $table->increments('id');
             $table->string('title', 255)->nullable(false);
             $table->text('content');
             $table->dateTimeTz('created_datetime')->nullable(false)

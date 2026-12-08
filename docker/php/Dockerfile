@@ -1,4 +1,9 @@
+FROM golang:1.25-alpine AS cron-builder
+RUN CGO_ENABLED=0 GOBIN=/out go install github.com/aptible/supercronic@v0.2.33
+
 FROM php:8.5-fpm
+COPY --from=cron-builder /out/supercronic /usr/local/bin/supercronic
+COPY crontab /etc/trello/crontab
 
 # OpenSSL ships in the base PHP image. Verify it during the build.
 RUN php --ri openssl
