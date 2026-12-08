@@ -29,7 +29,7 @@ $seconds = max(0.0, min($seconds, MAX_SECONDS));
 header('Content-Type: application/json; charset=utf-8');
 
 try {
-    $stmt = Database::connect()->prepare('SELECT pg_sleep(:seconds)');
+    $stmt = Database::connection()->getPdo()->prepare('SELECT pg_sleep(:seconds)');
     $stmt->execute(['seconds' => $seconds]);
 } catch (\Throwable $e) {
     Log::error('slow query failed', ['error' => $e->getMessage()]);

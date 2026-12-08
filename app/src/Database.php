@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Config\Config;
 use Illuminate\Database\Capsule\Manager as Capsule;
 
 final class Database
@@ -18,20 +19,7 @@ final class Database
 
         $capsule = new \Illuminate\Database\Capsule\Manager();
 
-        $capsule->addConnection([
-            'driver'   => 'pgsql',
-            'host'     => getenv('DB_HOST') ?: 'db',
-            'port'     => getenv('DB_PORT') ?: '5432',
-            'database' => getenv('DB_NAME') ?: 'webl',
-            'username' => getenv('DB_USER') ?: 'webl',
-            'password' => getenv('DB_PASSWORD') ?: '',
-            'charset'  => 'utf8',
-            'prefix'   => '',
-            'schema'   => 'public',
-            'options'  => [
-                \PDO::ATTR_TIMEOUT => 3,
-            ],
-        ]);
+        $capsule->addConnection(Config::load()['database']);
 
         $capsule->setAsGlobal();
         $capsule->bootEloquent();

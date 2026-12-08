@@ -1,5 +1,8 @@
 FROM php:8.5-fpm
 
+# OpenSSL ships in the base PHP image. Verify it during the build.
+RUN php --ri openssl
+
 # UID/GID хостового пользователя — чтобы www-data внутри контейнера совпадал
 # с владельцем bind mount на хосте (актуально для Linux, на macOS/Docker Desktop
 # не критично, но не мешает)

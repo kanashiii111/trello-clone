@@ -38,6 +38,9 @@ services:
       - ./docker/php/www.conf:/usr/local/etc/php-fpm.d/www.conf:ro
     environment:
       DB_HOST: postgres
+      APP_ENV: ${APP_ENV:-local}
+      APP_CONFIG_KEY: ${APP_CONFIG_KEY:-}
+      DB_PASSWORD_ENCRYPTED: ${DB_PASSWORD_ENCRYPTED:-}
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB}
       DB_USER: ${POSTGRES_USER}
