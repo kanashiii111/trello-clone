@@ -25,18 +25,18 @@ services:
     restart: unless-stopped
 
   php:
-    build:
+    build: &php-build
       context: ./docker/php
       args:
         UID: ${UID:-1000}
         GID: ${GID:-1000}
-    image: ${DOCKERHUB_NAMESPACE}/devops-course-php:${IMAGE_TAG}
+    image: &php-image ${DOCKERHUB_NAMESPACE}/devops-course-php:${IMAGE_TAG}
     volumes:
       # Без :ro — сюда пишет composer install (vendor/)
       - ./app:/var/www/html
       - ./docker/php/php.ini:/usr/local/etc/php/conf.d/zz-custom.ini:ro
       - ./docker/php/www.conf:/usr/local/etc/php-fpm.d/www.conf:ro
-    environment:
+    environment: &php-environment
       DB_HOST: postgres
       APP_ENV: ${APP_ENV:-local}
       APP_CONFIG_KEY: ${APP_CONFIG_KEY:-}
@@ -55,6 +55,19 @@ services:
       timeout: 3s
       retries: 3
       start_period: 10s
+    restart: unless-stopped
+
+  cron:
+    build: *php-build
+    image: *php-image
+    command: ["supercronic", "/etc/trello/crontab"]
+    user: www-data
+    volumes:
+      - ./app:/var/www/html:ro
+    environment: *php-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
 
   postgres:

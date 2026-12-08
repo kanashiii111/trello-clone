@@ -9,7 +9,7 @@ final class CreateBoardsTable extends Migration
     public function up(): void
     {
         $this->schema->create('boards', function ($table) {
-            $table->integer('board_id', true)->primary();
+            $table->increments('board_id');
             $table->string('title', 255)->nullable(false);
             $table->integer('owner_user_id')->nullable(false);
             $table->boolean('is_public')->nullable(false)->default(false);

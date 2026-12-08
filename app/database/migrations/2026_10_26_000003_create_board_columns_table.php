@@ -9,7 +9,7 @@ final class CreateBoardColumnsTable extends Migration
     public function up(): void
     {
         $this->schema->create('board_columns', function ($table) {
-            $table->integer('column_id', true)->primary();
+            $table->increments('column_id');
             $table->integer('board_id')->nullable(false);
             $table->integer('ordinal_position')->nullable(false)->default(0);
             $table->string('title', 255)->nullable(false);
