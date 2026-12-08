@@ -2,21 +2,40 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/../vendor/autoload.php';
-\App\Database::boot();
-
-use App\Models\Note;
-use App\Metrics;
+use App\Database;
+use App\Http\HttpException;
+use App\Http\HttpRequest;
+use App\Http\JsonResponse;
+use App\Http\Requests\CreateNoteRequest;
+use App\Http\Router;
 use App\Log;
+use App\Models\Note;
 use App\Session\Session;
 
+require __DIR__ . '/../vendor/autoload.php';
+
+$request = HttpRequest::fromGlobals();
+if ($request->path === '/api' || str_starts_with($request->path, '/api/')) {
+    try {
+        $router = new Router(require __DIR__ . '/../config/routes.php');
+        $router->dispatch($request)->send();
+    } catch (HttpException $exception) {
+        JsonResponse::fromError($exception)->send();
+    } catch (Throwable $exception) {
+        error_log('API request failed: ' . $exception::class);
+        (new JsonResponse(['error' => ['message' => 'Internal server error.']], 500))->send();
+    }
+    return;
+}
+
+Database::boot();
 Session::start();
 
-$requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$requestMethod = $request->method;
 $requestUri = $_SERVER['REQUEST_URI'] ?? '/';
 $requestBody = '';
-if ($requestMethod === 'POST' && isset($_POST['title'])) {
-    $requestBody = $_POST['title'] . ' ' . ($_POST['content'] ?? '');
+if ($requestMethod === 'POST' && is_string($_POST['title'] ?? null) && is_string($_POST['content'] ?? null)) {
+    $requestBody = $_POST['title'] . ' ' . $_POST['content'];
 }
 $requestId = $_SERVER['HTTP_X_REQUEST_ID'] ?? '';
 Log::info('Incoming HTTP request', [
@@ -45,23 +64,17 @@ function setApplicationName(): void
 
 $validationError = null;
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['title'])) {
-    $title = trim((string) ($_POST['title'] ?? ''));
-    $content = trim((string) ($_POST['content'] ?? ''));
-
-    if ($title === '' || $content === '') {
+if ($requestMethod === 'POST' && isset($_POST['title'])) {
+    try {
+        setApplicationName();
+        (new CreateNoteRequest())->run($request);
+        header('Location: /?created=1');
+        exit;
+    } catch (HttpException) {
         $validationError = 'Заполните все поля';
-    } else {
-        try {
-            setApplicationName();
-            \App\Models\Note::create(['title' => $title, 'content' => $content]);
-            \App\Metrics::noteCreated();
-            header('Location: /?created=1');
-            exit;
-        } catch (\Throwable $e) {
-            Log::error('note.create_failed', ['error' => $e->getMessage()]);
-            $validationError = 'Не удалось сохранить заметку';
-        }
+    } catch (Throwable $exception) {
+        Log::error('note.create_failed', ['error' => $exception->getMessage()]);
+        $validationError = 'Не удалось сохранить заметку';
     }
 }
 
@@ -69,7 +82,7 @@ $rows = [];
 
 try {
     setApplicationName();
-    $rows = \App\Models\Note::orderByDesc('id')->get()->toArray();
+    $rows = Note::orderByDesc('id')->get()->toArray();
 } catch (\Throwable $e) {
 }
 
