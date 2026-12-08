@@ -6,6 +6,7 @@ namespace App;
 
 use App\Config\Config;
 use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\Connection;
 
 final class Database
 {
@@ -29,7 +30,7 @@ final class Database
         return self::$capsule;
     }
 
-    public static function connection(): \Illuminate\Database\ConnectionInterface
+    public static function connection(): Connection
     {
         return self::boot()->getConnection();
     }

@@ -474,3 +474,21 @@ SecretCipher. Ключ APP_CONFIG_KEY хранится в локальном .en
 
     docker compose logs cron
     docker compose exec -T cron php bin/cleanup-sessions.php
+
+## Маршрутизация и валидация API
+
+Маршруты API описаны в app/config/routes.php. Контроллер получает
+HTTP-запрос и вызывает класс операции. Операция проверяет параметры,
+затем бизнес-правила и выполняет действие. Ответы формирует JsonResponse.
+
+Для проверки создайте демо-заметку через тот же сценарий, что использует
+форма на главной странице:
+
+    curl -i -X POST http://localhost:8080/api/notes \
+      -H 'Content-Type: application/json' \
+      -d '{"title":"Demo","content":"Test"}'
+
+Успешный запрос возвращает 201 и ID заметки. Пустой заголовок возвращает
+422 с сообщением в error.fields.title, некорректный JSON — 400,
+GET /api/notes — 405 с заголовком Allow: POST. Неизвестный маршрут API
+возвращает 404.
