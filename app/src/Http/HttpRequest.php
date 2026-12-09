@@ -38,6 +38,11 @@ final class HttpRequest
         if ($this->rawBody === '' && $this->contentType === '') {
             return [];
         }
+        return $this->jsonBody();
+    }
+
+    public function jsonBody(): array
+    {
         if ($this->contentType !== 'application/json') {
             throw new HttpException(415, 'Unsupported content type.');
         }

@@ -10,6 +10,12 @@ use RuntimeException;
 final class Session
 {
     private const LIFETIME = 3600;
+    private const COOKIE_NAME = 'trello_session';
+
+    public static function hasCookie(): bool
+    {
+        return isset($_COOKIE[self::COOKIE_NAME]);
+    }
 
     public static function handler(): DatabaseSessionHandler
     {
@@ -25,7 +31,7 @@ final class Session
         $https = $_SERVER['HTTPS'] ?? '';
         $secure = getenv('APP_ENV') === 'production' || ($https !== '' && $https !== 'off');
         if (!session_set_save_handler(self::handler(), true) || !session_start([
-            'name' => 'trello_session',
+            'name' => self::COOKIE_NAME,
             'use_strict_mode' => 1,
             'use_only_cookies' => 1,
             'cookie_lifetime' => 0,
@@ -38,5 +44,24 @@ final class Session
         ])) {
             throw new RuntimeException('Cannot start the database session.');
         }
+    }
+
+    public static function destroy(): void
+    {
+        self::start();
+        $cookie = session_get_cookie_params();
+        $_SESSION = [];
+        if (!session_destroy()) {
+            throw new RuntimeException('Cannot destroy the database session.');
+        }
+
+        setcookie(self::COOKIE_NAME, '', [
+            'expires' => 1,
+            'path' => $cookie['path'],
+            'domain' => $cookie['domain'],
+            'secure' => $cookie['secure'],
+            'httponly' => $cookie['httponly'],
+            'samesite' => $cookie['samesite'],
+        ]);
     }
 }
