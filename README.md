@@ -492,3 +492,28 @@ HTTP-запрос и вызывает класс операции. Операц�
 422 с сообщением в error.fields.title, некорректный JSON — 400,
 GET /api/notes — 405 с заголовком Allow: POST. Неизвестный маршрут API
 возвращает 404.
+
+## API пользователей
+
+| Метод и маршрут | Тело JSON | Результат |
+| --- | --- | --- |
+| POST /api/auth/register | name, email, password | 201 и пользователь, открывает сессию |
+| POST /api/auth/login | email, password | 200 и пользователь, меняет ID сессии |
+| POST /api/auth/logout | {} | 200 и ok, удаляет сессию и cookie |
+| GET /api/auth/me | | 200 и пользователь или 401 без активной сессии |
+
+Данные пользователя возвращаются в поле user и содержат user_id, email
+и name. Для POST требуется Content-Type: application/json. Для проверки
+сохраните cookie при регистрации и передайте её в следующих запросах:
+
+    curl -i -c cookies.txt http://localhost:8080/api/auth/register \
+      -H 'Content-Type: application/json' \
+      -d '{"name":"Demo","email":"demo@example.com","password":"demo-test-password"}'
+    curl -i -b cookies.txt http://localhost:8080/api/auth/me
+    curl -i -b cookies.txt -c cookies.txt http://localhost:8080/api/auth/logout \
+      -H 'Content-Type: application/json' -d '{}'
+    curl -i -b cookies.txt http://localhost:8080/api/auth/me
+
+Регистрация возвращает 409 при повторном email. При неверных данных
+для входа API возвращает 401. Nginx ограничивает запросы на вход и
+регистрацию с одного IP и возвращает 429 при превышении лимита.
