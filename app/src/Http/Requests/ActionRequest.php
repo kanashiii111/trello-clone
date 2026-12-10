@@ -17,6 +17,9 @@ abstract class ActionRequest
         $parameters = [];
         $errors = [];
         foreach ($this->rules() as $name => $rule) {
+            if ($rule->optional && !array_key_exists($name, $input)) {
+                continue;
+            }
             try {
                 $parameters[$name] = $rule->validate($input[$name] ?? null);
             } catch (InvalidArgumentException $exception) {
