@@ -109,6 +109,15 @@ groups:
           description: "Все воркеры php-fpm (pm.max_children) заняты, запросы ждут в очереди. Значение: {{ $value }}."
           runbook_url: "https://github.com/romicharroyo/local_zoo_for_vyatgu/blob/main/docs/runbooks/PhpFpmPoolSaturated.md"
 
+      - alert: SessionCleanupStalled
+        expr: time() - app_session_cleanup_last_success_timestamp_seconds > 300
+        for: 6m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Очистка сессий не завершилась по расписанию"
+          description: "Задача очистки сессий не запускалась успешно или её последний успешный запуск был более 11 минут назад."
+
   - name: postgres
     rules:
       # pg_up, а не up: если упадёт БД, экспортер останется жив (up == 1),

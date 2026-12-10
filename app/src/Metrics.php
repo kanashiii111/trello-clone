@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Session\SessionCleanup;
 use Prometheus\CollectorRegistry;
 use Prometheus\Storage\APCng;
 
@@ -48,6 +49,23 @@ final class Metrics
             self::registry()
                 ->getOrRegisterCounter('app', 'notes_created_total', 'Количество созданных записей')
                 ->inc();
+        });
+    }
+
+    public static function collectSessionCleanup(): void
+    {
+        self::safely(static function (): void {
+            $state = SessionCleanup::snapshot();
+            self::registry()->getOrRegisterGauge(
+                'app',
+                'session_cleanup_last_success_timestamp_seconds',
+                'Unix time of the last successful session cleanup, or zero before the first success',
+            )->set($state['last_success_at']);
+            self::registry()->getOrRegisterGauge(
+                'app',
+                'session_cleanup_last_deleted',
+                'Number of expired sessions removed by the last successful cleanup',
+            )->set($state['last_deleted']);
         });
     }
 

@@ -1252,6 +1252,55 @@
           "instant": false
         }
       ]
+    },
+    {
+      "id": 24,
+      "type": "row",
+      "title": "Очистка сессий",
+      "gridPos": {"x": 0, "y": 63, "w": 24, "h": 1},
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Время с последней успешной очистки",
+      "description": "До первого успешного запуска график пуст. При остановке cron время растёт.",
+      "gridPos": {"x": 0, "y": 64, "w": 12, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0}, "overrides": []},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "refId": "A",
+          "expr": "time() - (app_session_cleanup_last_success_timestamp_seconds > 0)",
+          "legendFormat": "С последнего успеха",
+          "range": true,
+          "instant": false
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Удалено сессий за последний запуск",
+      "description": "Ноль означает, что очистка прошла и просроченных сессий не было.",
+      "gridPos": {"x": 12, "y": 64, "w": 12, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"unit": "short", "min": 0, "decimals": 0, "custom": {"lineInterpolation": "stepAfter"}},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "refId": "A",
+          "expr": "app_session_cleanup_last_deleted and (app_session_cleanup_last_success_timestamp_seconds > 0)",
+          "legendFormat": "Удалено сессий",
+          "range": true,
+          "instant": false
+        }
+      ]
     }
   ]
 }
