@@ -25,6 +25,7 @@ if (!Metrics::enabled()) {
     exit;
 }
 
+Metrics::collectSessionCleanup();
 $renderer = new RenderTextFormat();
 
 header('Content-Type: ' . RenderTextFormat::MIME_TYPE);
