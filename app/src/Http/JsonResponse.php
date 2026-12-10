@@ -13,14 +13,15 @@ final class JsonResponse
     ) {
     }
 
-    public static function fromError(HttpException $exception): self
+    public static function fromError(HttpException $exception, bool $frontend = false): self
     {
         $error = ['message' => $exception->getMessage()];
         if ($exception->errors !== []) {
             $error['fields'] = $exception->errors;
         }
 
-        return new self(['error' => $error], $exception->status, $exception->headers);
+        $data = $frontend ? ['is_successful' => false] : [];
+        return new self($data + ['error' => $error], $exception->status, $exception->headers);
     }
 
     public function send(): void

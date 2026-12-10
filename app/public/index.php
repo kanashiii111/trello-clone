@@ -16,14 +16,15 @@ require __DIR__ . '/../vendor/autoload.php';
 
 $request = HttpRequest::fromGlobals();
 if ($request->path === '/api' || str_starts_with($request->path, '/api/')) {
+    $usesFrontendEnvelope = str_starts_with($request->path, '/api/frontend/');
     try {
         $router = new Router(require __DIR__ . '/../config/routes.php');
         $router->dispatch($request)->send();
     } catch (HttpException $exception) {
-        JsonResponse::fromError($exception)->send();
+        JsonResponse::fromError($exception, $usesFrontendEnvelope)->send();
     } catch (Throwable $exception) {
         error_log('API request failed: ' . $exception::class);
-        (new JsonResponse(['error' => ['message' => 'Internal server error.']], 500))->send();
+        JsonResponse::fromError(new HttpException(500, 'Internal server error.'), $usesFrontendEnvelope)->send();
     }
     return;
 }

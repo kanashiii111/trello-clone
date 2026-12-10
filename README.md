@@ -433,15 +433,10 @@ compose.monitoring.yaml — стек мониторинга, подключае�
 compose.logging.yaml — Graylog и доставка логов, подключается поверх мониторинга
 docker/graylog/ — init-скрипт настройки Graylog через API
 ```
-## Шифруемый конфиг приложения
+## Бэкенд приложения
 
-PHP загружает массив параметров из [app/config/settings.php](app/config/settings.php).
-Переменная APP_ENV выбирает набор параметров (local или production).
-Вложенные строки с префиксом enc:v1: автоматически расшифровываются классом
-SecretCipher. Ключ APP_CONFIG_KEY хранится в локальном .env. Зашифрованную
-строку можно добавить в массив конфигурации или передать через переменную окружения.
-
-## Схема БД приложения
+Конфиг в app/config/settings.php выбирается по APP_ENV. Значения с префиксом
+enc:v1: расшифровываются через AES-256-GCM с ключом из APP_CONFIG_KEY.
 
 | Таблица | Назначение |
 | --- | --- |
@@ -453,67 +448,11 @@ SecretCipher. Ключ APP_CONFIG_KEY хранится в локальном .en
 Удаление пользователя, доски или колонки каскадно удаляет зависимые записи.
 Таблица notes используется демо и его метриками.
 
-После запуска Compose и установки зависимостей выполните:
+Сессии хранятся в PostgreSQL и истекают через час без активности.
+Сервис cron удаляет просроченные сессии каждые пять минут.
 
-    docker compose exec -T php php database/migrate.php
-    docker compose exec -T php php database/migrate.php
-
-При повторном запуске мигратор применяет только новые миграции.
-
-## Сессии и фоновые задачи
-
-Приложение хранит сессии в PostgreSQL. Cookie trello_session содержит
-идентификатор, а в таблице sessions сохраняются его хеш, данные и срок
-действия. Сессия истекает через час без активности. В окружении production
-для cookie требуется HTTPS.
-
-При первом запуске установите зависимости и примените миграции перед
-открытием приложения. Сервис cron по расписанию из docker/php/crontab
-удаляет просроченные сессии каждые пять минут. Результат очистки можно
-проверить в логах или запустить задачу вручную:
-
-    docker compose logs cron
-    docker compose exec -T cron php bin/cleanup-sessions.php
-
-## Маршрутизация и валидация API
-
-Маршруты API описаны в app/config/routes.php. Контроллер получает
-HTTP-запрос и вызывает класс операции. Операция проверяет параметры,
-затем бизнес-правила и выполняет действие. Ответы формирует JsonResponse.
-
-Для проверки создайте демо-заметку через тот же сценарий, что использует
-форма на главной странице:
-
-    curl -i -X POST http://localhost:8080/api/notes \
-      -H 'Content-Type: application/json' \
-      -d '{"title":"Demo","content":"Test"}'
-
-Успешный запрос возвращает 201 и ID заметки. Пустой заголовок возвращает
-422 с сообщением в error.fields.title, некорректный JSON — 400,
-GET /api/notes — 405 с заголовком Allow: POST. Неизвестный маршрут API
-возвращает 404.
-
-## API пользователей
-
-| Метод и маршрут | Тело JSON | Результат |
-| --- | --- | --- |
-| POST /api/auth/register | name, email, password | 201 и пользователь, открывает сессию |
-| POST /api/auth/login | email, password | 200 и пользователь, меняет ID сессии |
-| POST /api/auth/logout | {} | 200 и ok, удаляет сессию и cookie |
-| GET /api/auth/me | | 200 и пользователь или 401 без активной сессии |
-
-Данные пользователя возвращаются в поле user и содержат user_id, email
-и name. Для POST требуется Content-Type: application/json. Для проверки
-сохраните cookie при регистрации и передайте её в следующих запросах:
-
-    curl -i -c cookies.txt http://localhost:8080/api/auth/register \
-      -H 'Content-Type: application/json' \
-      -d '{"name":"Demo","email":"demo@example.com","password":"demo-test-password"}'
-    curl -i -b cookies.txt http://localhost:8080/api/auth/me
-    curl -i -b cookies.txt -c cookies.txt http://localhost:8080/api/auth/logout \
-      -H 'Content-Type: application/json' -d '{}'
-    curl -i -b cookies.txt http://localhost:8080/api/auth/me
-
-Регистрация возвращает 409 при повторном email. При неверных данных
-для входа API возвращает 401. Nginx ограничивает запросы на вход и
-регистрацию с одного IP и возвращает 429 при превышении лимита.
+Маршруты объявлены в [app/config/routes.php](app/config/routes.php).
+/api/auth/ обслуживает регистрацию, вход, выход и текущего пользователя.
+/api/frontend/ предоставляет владельцу CRUD досок, колонок и карточек,
+перестановку колонок и перенос карточек. Ответы /api/frontend/ содержат
+is_successful и поле data или error.
