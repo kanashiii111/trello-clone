@@ -3,3 +3,5 @@ app/vendor/
 app/out
 *.pptx
 vyatgu-web-app-starter
+frontend/node_modules/
+app/public/dist/
